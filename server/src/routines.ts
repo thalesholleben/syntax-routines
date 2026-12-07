@@ -128,15 +128,19 @@ function toParams(input: RoutineInput, nowMs: number) {
   };
 }
 
-export function createRoutine(db: Db, input: RoutineInput, nowMs: number): number {
+/**
+ * `id` explicito so vem do import com `--keep-ids` (mudar de maquina sem trocar o numero da rotina); sem ele o
+ * SQLite da o proximo da sequencia, como sempre.
+ */
+export function createRoutine(db: Db, input: RoutineInput, nowMs: number, id: number | null = null): number {
   const result = db
     .prepare(
-      `INSERT INTO routines (name, agent_kind, directory, model, effort, timeout_minutes, fallback_enabled, days_json, time,
+      `INSERT INTO routines (id, name, agent_kind, directory, model, effort, timeout_minutes, fallback_enabled, days_json, time,
         interval_minutes, window_start, window_end, prompt, command, missed_policy, enabled, notify_on_failure, created_at, updated_at)
-      VALUES (:name, :agentKind, :directory, :model, :effort, :timeoutMinutes, :fallbackEnabled, :daysJson, :time,
+      VALUES (:id, :name, :agentKind, :directory, :model, :effort, :timeoutMinutes, :fallbackEnabled, :daysJson, :time,
         :intervalMinutes, :windowStart, :windowEnd, :prompt, :command, :missedPolicy, :enabled, :notifyOnFailure, :now, :now)`
     )
-    .run(toParams(input, nowMs));
+    .run({ ...toParams(input, nowMs), id });
   return Number(result.lastInsertRowid);
 }
 

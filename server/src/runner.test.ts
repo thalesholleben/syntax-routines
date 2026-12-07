@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { buildArgs, runAgent, runScript, type AgentRunInput, type ScriptRunInput } from "./runner";
+import { buildArgs, buildChildEnv, runAgent, runScript, type AgentRunInput, type ScriptRunInput } from "./runner";
 
 let tmp = "";
 
@@ -36,6 +36,21 @@ beforeAll(() => {
 
 afterAll(() => {
   rmSync(tmp, { recursive: true, force: true });
+});
+
+describe("buildChildEnv", () => {
+  it("tira os marcadores de sessao do Claude Code e mantem a credencial do servidor", () => {
+    const env = buildChildEnv({
+      PATH: "/usr/bin",
+      CLAUDECODE: "1",
+      CLAUDE_CODE_ENTRYPOINT: "cli",
+      CLAUDE_CODE_SSE_PORT: "1234",
+      CLAUDE_AGENT_SDK_VERSION: "1",
+      CLAUDE_CODE_OAUTH_TOKEN: "token-de-teste",
+      CLAUDE_CODE_USE_BEDROCK: "1"
+    });
+    expect(env).toEqual({ PATH: "/usr/bin", CLAUDE_CODE_OAUTH_TOKEN: "token-de-teste", CLAUDE_CODE_USE_BEDROCK: "1" });
+  });
 });
 
 describe("buildArgs", () => {

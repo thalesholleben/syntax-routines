@@ -32,8 +32,8 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-function runImport(file: string) {
-  const result = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", tsxCli, script, file, "--data", dataDir], {
+function runImport(file: string, extra: string[] = []) {
+  const result = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", tsxCli, script, file, "--data", dataDir, ...extra], {
     cwd: projectDir,
     encoding: "utf8",
     timeout: 60_000
@@ -54,6 +54,14 @@ function readNames(): string[] {
   }[];
   db.close();
   return rows.map((row) => JSON.stringify(row));
+}
+
+function readState(): { routines: string[]; seq: number | null } {
+  const db = openDb(path.join(dataDir, "app.db"));
+  const rows = db.prepare("SELECT id, name, enabled FROM routines ORDER BY id").all() as { id: number; name: string; enabled: number }[];
+  const seq = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'routines'").get() as { seq: number } | undefined;
+  db.close();
+  return { routines: rows.map((row) => `${row.id}:${row.name}:${row.enabled}`), seq: seq ? Number(seq.seq) : null };
 }
 
 const script15 = {
@@ -123,5 +131,46 @@ describe("import-routines", { timeout: 30_000 }, () => {
     expect(outsideResult.code).toBe(1);
     expect(outsideResult.out).toContain("fora da pasta mãe");
     expect(readNames()).toHaveLength(0);
+  });
+  it("--keep-ids mantem o numero de cada rotina, nasce desligada e --next-id empurra a proxima criada", () => {
+    const file = writeJson("ids.json", [{ ...script15, id: 120 }, { ...agentWeekly, id: 7 }]);
+    const result = runImport(file, ["--keep-ids", "--next-id", "1000"]);
+    expect(result.code, result.out).toBe(0);
+    expect(result.out).toContain("criada #120: Fila do Instagram [SCRIPT] (desligada)");
+    expect(result.out).toContain("criada #7: Resumo do Google Ads [CLAUDE] (desligada)");
+    expect(result.out).toContain("próxima rotina nova: #1000");
+    expect(readState()).toEqual({ routines: ["7:Resumo do Google Ads:0", "120:Fila do Instagram:0"], seq: 999 });
+
+    const again = runImport(file, ["--keep-ids"]);
+    expect(again.code, again.out).toBe(0);
+    expect(again.out).toContain("0 criada(s), 2 pulada(s)");
+
+    const later = runImport(writeJson("nova.json", [{ ...script15, name: "Depois do corte" }]));
+    expect(later.code, later.out).toBe(0);
+    expect(later.out).toContain("criada #1000: Depois do corte [SCRIPT]");
+    expect(readState().routines).toContain("1000:Depois do corte:1");
+  });
+
+  it("--keep-ids recusa o arquivo inteiro antes de qualquer descarte por nome", () => {
+    expect(runImport(writeJson("base.json", [{ ...script15, id: 7 }]), ["--keep-ids", "--next-id", "50"]).code).toBe(0);
+    const before = readState();
+    const valid = { ...agentWeekly, name: "Valida antes", id: 20 };
+    const cases: [string, unknown[], string][] = [
+      ["nome igual sem id", [valid, { ...script15 }], '--keep-ids pede um "id"'],
+      ["nome igual com id diferente", [valid, { ...script15, id: 8 }], "já existe com o id 7, não 8"],
+      ["id repetido no arquivo", [valid, { ...agentWeekly, name: "Outra", id: 20 }], "o id 20 repete no arquivo"],
+      ["id ocupado por outra rotina", [valid, { ...agentWeekly, name: "Outra", id: 7 }], "o id 7 já é de outra rotina"],
+      ["id booleano", [valid, { ...agentWeekly, name: "Outra", id: true }], '--keep-ids pede um "id"'],
+      ["id em lista", [valid, { ...agentWeekly, name: "Outra", id: [120] }], '--keep-ids pede um "id"'],
+      ["id texto", [valid, { ...agentWeekly, name: "Outra", id: "21" }], '--keep-ids pede um "id"'],
+      ["id zero", [valid, { ...agentWeekly, name: "Outra", id: 0 }], '--keep-ids pede um "id"']
+    ];
+    for (const [name, routines, message] of cases) {
+      const result = runImport(writeJson(`caso-${cases.findIndex((item) => item[0] === name)}.json`, routines), ["--keep-ids", "--next-id", "900"]);
+      expect(result.code, `${name}: ${result.out}`).toBe(1);
+      expect(result.out, name).toContain("nada foi importado");
+      expect(result.out, name).toContain(message);
+      expect(readState(), name).toEqual(before);
+    }
   });
 });

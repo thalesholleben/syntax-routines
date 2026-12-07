@@ -115,7 +115,7 @@ const demoRoutinesPt = [
     name: "Revisão semanal do repositório",
     agentKind: "CODEX",
     directory: "clientes\\loja-exemplo",
-    model: "gpt-5.6-terra",
+    model: "gpt-6.1-sol",
     effort: "high",
     timeoutMinutes: 90,
     isFallbackEnabled: false,

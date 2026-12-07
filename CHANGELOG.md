@@ -7,6 +7,24 @@ commit on `main`.
 
 ### Added
 
+- **Headless Linux server.** `service/install.sh` takes `--env-file=<file>`, repeatable (each one
+  becomes an `EnvironmentFile=` line in the systemd unit, so a credential reaches the service without
+  living in the project) and `--linger` (keeps the user's systemd running with nobody logged in). The runner still
+  strips Claude Code session markers from the children's environment but now keeps
+  `CLAUDE_CODE_OAUTH_TOKEN` (and the Bedrock, Vertex and Git Bash settings): it is the only way
+  `claude -p` authenticates on a machine without a browser. Runbook in
+  [docs/runbooks/servidor-linux.md](docs/runbooks/servidor-linux.md).
+
+- **Import keeping routine numbers.** `npm run import -- file.json --keep-ids` creates each routine
+  with the `id` from the file, **disabled** (turn it on with `enable` only after turning it off on
+  the old machine and its run finished). A missing, non-numeric, repeated or already used id, or an id
+  different from the routine with the same name, rejects the whole file; the same routine with the
+  same id is skipped, so importing again does not duplicate. `--next-id N` makes the next routine created afterwards start at N or higher. Moving routines to
+  another machine no longer renumbers them, so prompts and scripts that cite `#120` stay right.
+
+- **Codex SOL 6.1** (`gpt-6.1-sol`) in the routine dialog. TERRA 5.6 leaves the list: a routine
+  already saved with it keeps running, and editing it asks for another model.
+
 - **E-mail on failure, per routine.** A new switch, "E-mail me when it fails"
   (`notifyOnFailure`), in the routine dialog and in the CLI's `add`/`edit`. Off, a failed run stays
   in the history and the log and no e-mail goes out; the other routines keep alerting. Schema v5

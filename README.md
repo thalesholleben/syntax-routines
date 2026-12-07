@@ -139,6 +139,11 @@ no window and a restart if it dies: a scheduled task on Windows, a LaunchAgent o
 `~/Applications` on macOS, the applications menu on Linux). On first access you create the panel
 password; then, in Settings, set the root folder and click **Configure e-mail**.
 
+On a headless Linux server (a VPS, no desktop session), see
+[docs/runbooks/servidor-linux.md](docs/runbooks/servidor-linux.md): `--env-file` for the Claude Code
+token, `--linger`, the SSH tunnel to the panel and importing routines from another machine with the
+same numbers.
+
 - **Opens as an app, not a tab.** The shortcut launches Chrome (or Edge) with `--app=`, so the
   window has no address bar and shows the Syntax Routines icon in the taskbar.
 - **E-mail.** In Settings, **Configure e-mail** opens a dialog: Gmail (with an app password, which

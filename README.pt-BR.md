@@ -135,6 +135,11 @@ janela e reiniciando se cair: tarefa agendada no Windows, LaunchAgent no macOS, 
 `~/Applications` no macOS, menu de aplicativos no Linux). No primeiro acesso você cria a senha do
 painel; depois, em Ajustes, define a pasta mãe e clica em **Configurar e-mail**.
 
+Num servidor Linux sem tela (VPS, sem sessão gráfica), veja
+[docs/runbooks/servidor-linux.md](docs/runbooks/servidor-linux.md): `--env-file` para o token do Claude
+Code, `--linger`, o túnel SSH até o painel e a importação de rotinas de outra máquina com os mesmos
+números.
+
 - **Abre como app, não como aba.** O atalho chama o Chrome (ou o Edge) em `--app=`, então a
   janela vem sem barra de endereço e com o ícone do Syntax Routines na barra de tarefas.
 - **E-mail.** Em Ajustes, **Configurar e-mail** abre um modal: Gmail (com senha de app, que exige
