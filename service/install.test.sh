@@ -73,9 +73,19 @@ if [ "$(uname -s)" = "Linux" ]; then
   envf="$tmp/env 100%/routines.env"
   mkdir -p "$(dirname "$envf")"
   : > "$envf"
-  (cd "$fake" && sh service/install.sh --print-unit "--env-file=$envf") > "$tmp/unit-env.service"
+  envf2="$tmp/caminhos.env"
+  : > "$envf2"
+  (cd "$fake" && sh service/install.sh --print-unit "--env-file=$envf" "--env-file=$envf2") > "$tmp/unit-env.service"
   grep -q '^EnvironmentFile=.*env 100%%/routines.env$' "$tmp/unit-env.service"
   assert_that $? "unit: EnvironmentFile com % dobrado e sem aspas"
+  [ "$(grep -c '^EnvironmentFile=' "$tmp/unit-env.service")" = "2" ] &&
+    [ "$(grep '^EnvironmentFile=' "$tmp/unit-env.service" | tail -1)" = "EnvironmentFile=$envf2" ]
+  assert_that $? "unit: --env-file repetido vira uma linha por arquivo, na ordem"
+  if (cd "$fake" && sh service/install.sh --print-unit "--env-file=$tmp/nao-existe.env") >/dev/null 2>&1; then
+    assert_that 1 "--env-file inexistente e recusado"
+  else
+    assert_that 0 "--env-file inexistente e recusado"
+  fi
   if (cd "$fake" && sh service/install.sh --print-unit "--env-file=relativo.env") >/dev/null 2>&1; then
     assert_that 1 "--env-file relativo e recusado"
   else

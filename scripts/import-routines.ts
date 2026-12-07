@@ -5,9 +5,11 @@
 //   npm run import -- rotinas.json --keep-ids --next-id 1000        # mudar de maquina sem trocar os numeros
 // Formato: { "routines": [ <payload igual ao POST /api/routines> ] }. `directory` pode ser absoluto ou relativo a
 // pasta mae configurada em Ajustes. Rotina com nome ja existente (sem diferenciar caixa) e pulada.
-// `--keep-ids`: cada item traz `id` (inteiro positivo) e a rotina nasce com ele; id repetido no arquivo ou ja usado
-// por outra rotina impede o arquivo inteiro. `--next-id N`: a proxima rotina criada depois (painel, CLI) recebe
-// pelo menos N, para nao reaproveitar um numero que ainda vale na outra maquina.
+// `--keep-ids`: cada item traz `id` (numero inteiro positivo) e a rotina nasce com ele, DESLIGADA (ligue com `enable`
+// depois de desligar na origem e a execucao de la terminar). Id faltando, repetido no arquivo, ja usado por outra
+// rotina ou diferente do da rotina de mesmo nome impede o arquivo inteiro; mesma rotina com o mesmo id e pulada.
+// `--next-id N`: a proxima rotina criada depois (painel, CLI) recebe pelo menos N, para nao reaproveitar um numero
+// que ainda vale na outra maquina.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,6 +74,8 @@ try {
   const rows = db.prepare("SELECT id, name FROM routines").all() as { id: number; name: string }[];
   const existing = new Set(rows.map((row) => row.name.trim().toLowerCase()));
   const usedIds = new Set(rows.map((row) => Number(row.id)));
+  const idByName = new Map(rows.map((row) => [row.name.trim().toLowerCase(), Number(row.id)]));
+  const idsInFile = new Set<number>();
 
   // Valida tudo antes de gravar qualquer coisa: ou entra o arquivo inteiro, ou nada.
   const toCreate: { input: RoutineInput; id: number | null }[] = [];
@@ -86,25 +90,45 @@ try {
       return;
     }
     const { input } = prepared;
-    if (existing.has(input.name.trim().toLowerCase())) {
-      skipped.push(input.name);
-      return;
-    }
+    const key = input.name.trim().toLowerCase();
     let id: number | null = null;
     if (keepIds) {
-      id = Number(record.id);
-      if (!Number.isSafeInteger(id) || id < 1) {
+      // Com --keep-ids o id de cada item e conferido antes de qualquer descarte por nome: ou o arquivo inteiro
+      // confere, ou nada entra. So o tipo numero vale (true e [120] nao viram id).
+      const raw = record.id;
+      if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 1) {
         problems.push(`${label} (${input.name}): --keep-ids pede um "id" inteiro positivo em cada rotina`);
         return;
       }
+      id = raw;
+      if (idsInFile.has(id)) {
+        problems.push(`${label} (${input.name}): o id ${id} repete no arquivo`);
+        return;
+      }
+      idsInFile.add(id);
+      const sameName = idByName.get(key);
+      if (sameName !== undefined) {
+        if (sameName !== id) {
+          problems.push(`${label} (${input.name}): já existe com o id ${sameName}, não ${id}`);
+          return;
+        }
+        skipped.push(input.name); // mesma rotina com o mesmo numero: import repetido
+        return;
+      }
       if (usedIds.has(id)) {
-        problems.push(`${label} (${input.name}): o id ${id} já existe neste banco ou repete no arquivo`);
+        problems.push(`${label} (${input.name}): o id ${id} já é de outra rotina neste banco`);
         return;
       }
       usedIds.add(id);
+      idByName.set(key, id);
+    } else if (existing.has(key)) {
+      skipped.push(input.name);
+      return;
     }
-    existing.add(input.name.trim().toLowerCase());
-    toCreate.push({ input, id });
+    existing.add(key);
+    // Rotina que muda de maquina nasce desligada: ligar aqui so depois de desligar na origem e a execucao de la
+    // terminar. Importar ligada faria as duas maquinas rodarem a mesma ocorrencia (cada banco tem a propria trava).
+    toCreate.push({ input: keepIds ? { ...input, isEnabled: false } : input, id });
   });
 
   if (problems.length > 0) {
@@ -117,7 +141,7 @@ try {
   transaction(db, () => {
     for (const { input, id: wantedId } of toCreate) {
       const id = createRoutine(db, input, now, wantedId);
-      console.log(`criada #${id}: ${input.name} [${input.agentKind}]`);
+      console.log(`criada #${id}: ${input.name} [${input.agentKind}]${keepIds ? " (desligada)" : ""}`);
     }
     if (nextId !== null) {
       // A sequencia do AUTOINCREMENT so sobe: nunca devolve um numero que ja foi usado neste banco.

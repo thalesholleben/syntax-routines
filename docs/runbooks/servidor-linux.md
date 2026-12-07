@@ -43,7 +43,8 @@ ajuste por conta de quem instala.
 ```
 
 O `--env-file` vira `EnvironmentFile=` na unit: o token chega ao serviço sem entrar no projeto, no
-`.env` do app nem no histórico do shell. Trocou o token? Edite o arquivo e
+`.env` do app nem no histórico do shell. Pode repetir (`--env-file=<segredos> --env-file=<caminhos>`):
+uma linha por arquivo, e o último vence quando os dois definem a mesma variável. Trocou o token? Edite o arquivo e
 `systemctl --user restart syntax-routines`.
 
 O painel escuta só em `127.0.0.1:4090`. De outra máquina, por túnel SSH:
@@ -68,7 +69,10 @@ mesmo número.
    npm run import -- rotinas.json --keep-ids --next-id 1000
    ```
 
-   Id repetido, id já usado no banco ou rotina sem `id` impedem o arquivo inteiro. `--next-id` faz a
+   Toda rotina importada com `--keep-ids` **nasce desligada**, mesmo que o arquivo diga
+   `isEnabled: true`: a origem ainda está rodando, e cada máquina tem a própria trava. Id faltando,
+   repetido, já usado por outra rotina ou diferente do da rotina de mesmo nome impedem o arquivo
+   inteiro; a mesma rotina com o mesmo id é pulada (importar de novo não duplica). `--next-id` faz a
    próxima rotina criada no servidor nascer em 1000 ou mais, longe dos números que ainda valem na
    origem.
 3. **Nunca deixe a mesma rotina ligada nas duas máquinas.** Para cada rotina: `disable` na origem;
