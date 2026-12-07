@@ -131,12 +131,26 @@ function winQuote(arg: string): string {
 }
 
 /**
- * Remove marcadores de sessao Claude Code herdados (CLAUDECODE, CLAUDE_CODE_*, CLAUDE_AGENT_SDK_*): sem isso o
- * `claude` recusa por deteccao de sessao aninhada quando o app sobe de dentro de um Claude Code.
+ * Credencial e configuracao do Claude Code que o dono poe no ambiente do servico de proposito: num servidor sem
+ * navegador o `claude` so autentica por `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`). Nao sao marcadores de
+ * sessao, entao passam para o filho.
  */
-function buildChildEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
+const KEPT_CLAUDE_VARS = new Set([
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CODE_USE_BEDROCK",
+  "CLAUDE_CODE_USE_VERTEX",
+  "CLAUDE_CODE_GIT_BASH_PATH"
+]);
+
+/**
+ * Remove marcadores de sessao Claude Code herdados (CLAUDECODE, CLAUDE_CODE_*, CLAUDE_AGENT_SDK_*): sem isso o
+ * `claude` recusa por deteccao de sessao aninhada quando o app sobe de dentro de um Claude Code. Fica so o que
+ * esta em `KEPT_CLAUDE_VARS`.
+ */
+export function buildChildEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env = { ...source };
   for (const key of Object.keys(env)) {
+    if (KEPT_CLAUDE_VARS.has(key.toUpperCase())) continue;
     if (/^CLAUDECODE$|^CLAUDE_CODE|^CLAUDE_AGENT_SDK/i.test(key)) delete env[key];
   }
   return env;

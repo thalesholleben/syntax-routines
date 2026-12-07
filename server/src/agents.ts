@@ -28,11 +28,11 @@ export const MODELS_BY_KIND: Record<AgentKind, readonly { value: string; label: 
     { value: "claude-haiku-4-5-20251001", label: "Haiku 4.5" }
   ],
   CODEX: [
+    { value: "gpt-6.1-sol", label: "SOL 6.1" },
     { value: "gpt-6-astra", label: "ASTRA 6" },
     { value: "gpt-6-sol", label: "SOL 6" },
     { value: "gpt-6-luna", label: "LUNA 6" },
     { value: "gpt-5.6-sol", label: "SOL 5.6" },
-    { value: "gpt-5.6-terra", label: "TERRA 5.6" },
     { value: "gpt-5.6-luna", label: "LUNA 5.6" }
   ]
 };

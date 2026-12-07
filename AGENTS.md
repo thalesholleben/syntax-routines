@@ -35,7 +35,8 @@ None of these commands touches `data/`, calls the real Claude or Codex, or sends
 7. **Single instance:** `startServer` (`server/src/server.ts`) listens on the port before
    `recoverOnBoot` and before the scheduler.
 8. **Execution identical to the Syntax Ops worker:** `buildArgs` in `server/src/runner.ts` (permission
-   bypass, prompt over stdin) and `buildChildEnv` clearing `CLAUDECODE*`. Script (`runScript`) uses the
+   bypass, prompt over stdin) and `buildChildEnv` clearing the `CLAUDECODE*` session markers (it keeps the
+   credential and provider settings in `KEPT_CLAUDE_VARS`, such as `CLAUDE_CODE_OAUTH_TOKEN`). Script (`runScript`) uses the
    same `execute`: stdin closed, `windowsHide`, no retry and no `LimitTracker`. Killing must take the whole tree:
    `taskkill /t` on Windows and, on macOS and Linux, the child is spawned `detached` (its own process group) and
    `killTree` signals the group (`process.kill(-pid)`), or the command the shell started survives the timeout.

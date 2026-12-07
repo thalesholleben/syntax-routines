@@ -8,6 +8,10 @@
 #   ./service/install.sh --build   # npm ci e npm run build antes de registrar
 #   ./service/install.sh           # so registra de novo (depois de mudar o .env ou instalar claude/codex)
 #   ./service/install.sh --print-plist | --print-unit   # imprime o arquivo do servico e sai, sem instalar nada
+# So no Linux (servidor sem sessao grafica):
+#   --env-file=<arquivo>   variaveis do servico num arquivo fora do projeto (EnvironmentFile=), como o
+#                          CLAUDE_CODE_OAUTH_TOKEN do `claude setup-token`; deixe o arquivo com chmod 600
+#   --linger               mantem o systemd do usuario de pe sem login (loginctl enable-linger)
 set -eu
 
 PORT=4090
@@ -20,14 +24,18 @@ entry="$project/dist/server/index.mjs"
 system=$(uname -s)
 build=0
 print_only=""
+env_file=""
+linger=0
 
 for arg in "$@"; do
   case "$arg" in
     --build) build=1 ;;
     --print-plist) print_only="plist" ;;
     --print-unit) print_only="unit" ;;
+    --env-file=*) env_file=${arg#--env-file=} ;;
+    --linger) linger=1 ;;
     -h | --help)
-      sed -n '2,10p' "$0"
+      sed -n '2,14p' "$0"
       exit 0
       ;;
     *)
@@ -36,6 +44,26 @@ for arg in "$@"; do
       ;;
   esac
 done
+
+if [ -n "$env_file" ] || [ "$linger" = "1" ]; then
+  if [ "$system" != "Linux" ]; then
+    echo "--env-file e --linger sao so do Linux (systemd)." >&2
+    exit 2
+  fi
+fi
+if [ -n "$env_file" ]; then
+  case "$env_file" in
+    /*) ;;
+    *)
+      echo "--env-file precisa de caminho absoluto: $env_file" >&2
+      exit 2
+      ;;
+  esac
+  if [ ! -f "$env_file" ]; then
+    echo "arquivo de ambiente nao encontrado: $env_file" >&2
+    exit 1
+  fi
+fi
 
 node_bin=$(command -v node || true)
 if [ -z "$node_bin" ]; then
@@ -63,7 +91,7 @@ escape_unit() {
 
 # Aspas e barra invertida no caminho tornam a unit e o plist ambiguos: melhor recusar do que registrar
 # um servico que aponta para outro lugar.
-for candidate in "$project" "$entry" "$node_bin"; do
+for candidate in "$project" "$entry" "$node_bin" "$env_file"; do
   case "$candidate" in
     *'"'* | *\\*)
       echo "caminho com aspas ou barra invertida nao e suportado pelo servico: $candidate" >&2
@@ -118,6 +146,12 @@ unit_content() {
   unit_project=$(escape_unit "$project")
   unit_entry=$(escape_unit "$entry")
   unit_node=$(escape_unit "$node_bin")
+  # EnvironmentFile= recebe o caminho cru (sem aspas); o systemd le KEY=valor e nao expande nada.
+  unit_env_line=""
+  if [ -n "$env_file" ]; then
+    unit_env_line="
+EnvironmentFile=$(escape_unit "$env_file")"
+  fi
   cat <<UNIT
 [Unit]
 Description=Syntax Routines: rotinas agendadas de Claude Code, Codex e scripts
@@ -126,7 +160,7 @@ After=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=$unit_project
-Environment="PATH=$unit_path"
+Environment="PATH=$unit_path"$unit_env_line
 ExecStart="$unit_node" --disable-warning=ExperimentalWarning "$unit_entry"
 Restart=on-failure
 RestartSec=60
@@ -274,6 +308,14 @@ install_linux() {
   systemctl --user daemon-reload
   systemctl --user enable --now "$UNIT"
   echo "==> Unit '$UNIT' registrada e iniciada (systemctl --user, sem sudo)."
+  if [ "$linger" = "1" ]; then
+    user=$(id -un)
+    if [ "$(loginctl show-user "$user" -p Linger --value 2>/dev/null)" = "yes" ] || loginctl enable-linger "$user" 2>/dev/null; then
+      echo "==> Linger ligado: o servico sobe no boot e segue de pe sem ninguem logado."
+    else
+      echo "Nao consegui ligar o linger sem root. Peca a quem administra a maquina: sudo loginctl enable-linger $user" >&2
+    fi
+  fi
   create_linux_shortcut
 }
 

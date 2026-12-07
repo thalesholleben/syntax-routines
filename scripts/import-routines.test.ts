@@ -32,8 +32,8 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-function runImport(file: string) {
-  const result = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", tsxCli, script, file, "--data", dataDir], {
+function runImport(file: string, extra: string[] = []) {
+  const result = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", tsxCli, script, file, "--data", dataDir, ...extra], {
     cwd: projectDir,
     encoding: "utf8",
     timeout: 60_000
@@ -123,5 +123,36 @@ describe("import-routines", { timeout: 30_000 }, () => {
     expect(outsideResult.code).toBe(1);
     expect(outsideResult.out).toContain("fora da pasta mãe");
     expect(readNames()).toHaveLength(0);
+  });
+  it("--keep-ids mantem o numero de cada rotina e --next-id empurra a proxima criada", () => {
+    const file = writeJson("ids.json", [{ ...script15, id: 120 }, { ...agentWeekly, id: 7 }]);
+    const result = runImport(file, ["--keep-ids", "--next-id", "1000"]);
+    expect(result.code, result.out).toBe(0);
+    expect(result.out).toContain("criada #120: Fila do Instagram [SCRIPT]");
+    expect(result.out).toContain("criada #7: Resumo do Google Ads [CLAUDE]");
+    expect(result.out).toContain("próxima rotina nova: #1000");
+
+    const later = runImport(writeJson("nova.json", [{ ...script15, name: "Depois do corte" }]));
+    expect(later.code, later.out).toBe(0);
+    expect(later.out).toContain("criada #1000: Depois do corte [SCRIPT]");
+  });
+
+  it("--keep-ids recusa o arquivo inteiro com id faltando, repetido ou ja usado no banco", () => {
+    const missing = runImport(writeJson("sem-id.json", [{ ...script15, id: 3 }, agentWeekly]), ["--keep-ids"]);
+    expect(missing.code).toBe(1);
+    expect(missing.out).toContain("nada foi importado");
+    expect(missing.out).toContain("--keep-ids pede um \"id\"");
+    expect(readNames()).toHaveLength(0);
+
+    const repeated = runImport(writeJson("repetido.json", [{ ...script15, id: 3 }, { ...agentWeekly, id: 3 }]), ["--keep-ids"]);
+    expect(repeated.code).toBe(1);
+    expect(repeated.out).toContain("o id 3 já existe");
+    expect(readNames()).toHaveLength(0);
+
+    expect(runImport(writeJson("um.json", [{ ...script15, id: 3 }]), ["--keep-ids"]).code).toBe(0);
+    const taken = runImport(writeJson("ocupado.json", [{ ...agentWeekly, id: 3 }]), ["--keep-ids"]);
+    expect(taken.code).toBe(1);
+    expect(taken.out).toContain("o id 3 já existe");
+    expect(readNames()).toHaveLength(1);
   });
 });
