@@ -84,6 +84,14 @@ commit on `main`.
 
 ### Fixed
 
+- **Claude's usage limit is recognized in its current wording.** "You've hit your 5-hour limit" (also
+  session, weekly, Opus and Sonnet) was treated as a temporary error: the run retried on the same
+  agent until it failed and never switched to Codex. The reset is now also read when it comes with a
+  date ("resets Dec 12 at 3pm", and Codex's "try again at Nov 27th, 2026 4:30 PM"), and the run note
+  shows the day when the wait goes past today.
+- **One run per routine waits for the limit.** With no agent available, every new occurrence used to join
+  the queue and all of them ran in a row when the limit came back. Now the first one waits and the
+  others are skipped, with a note saying why.
 - **A failure alert is never delivered twice.** When the whole message had gone out and the SMTP
   server's final reply was lost (timeout, dropped connection), the alert went back to the retry queue
   and could arrive again. Now only failures proven to happen before the message was sent (connection,

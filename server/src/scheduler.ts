@@ -44,8 +44,12 @@ interface DueRun {
   attempt: number;
 }
 
-function clockText(ms: number, language: Language): string {
-  return new Date(ms).toLocaleTimeString(LOCALE[language], { hour: "2-digit", minute: "2-digit" });
+/** Horario para as notas; fora do dia de hoje (limite semanal) leva tambem a data. */
+function clockText(ms: number, nowMs: number, language: Language): string {
+  const date = new Date(ms);
+  const clock = date.toLocaleTimeString(LOCALE[language], { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === new Date(nowMs).toDateString()) return clock;
+  return messages(language).clockOnDay(clock, date.toLocaleDateString(LOCALE[language], { day: "2-digit", month: "2-digit" }));
 }
 
 /**
@@ -215,10 +219,21 @@ export function createScheduler({ db, runAgent, runScript, logsDir, now = Date.n
         note = m.noteLimitSwitch(agent, other);
         agent = other;
       } else {
+        // Uma execucao por rotina espera o reset: com limite de dias, enfileirar toda ocorrencia faria todas rodarem em
+        // sequencia quando ele voltasse. Mesma ideia da regra de PC desligado.
+        const skipped = db
+          .prepare(
+            `UPDATE runs SET status = 'SKIPPED', run_at = NULL, note = ${APPEND_NOTE}
+            WHERE id = :id AND status = 'QUEUED' AND trigger_type = 'SCHEDULE' AND attempt = 0
+              AND EXISTS (SELECT 1 FROM runs AS waiting WHERE waiting.routine_id = runs.routine_id AND waiting.id <> runs.id
+                AND waiting.status = 'QUEUED' AND waiting.run_at > :now)`
+          )
+          .run({ id: run.id, now: nowMs, note: m.noteLimitAlreadyWaiting(agent) });
+        if (Number(skipped.changes) === 1) return;
         const retryAt = (limits.getResetAt(agent)?.getTime() ?? nowMs + UNKNOWN_RESET_WAIT_MS) + LIMIT_BUFFER_MS;
         db.prepare(`UPDATE runs SET run_at = :retryAt, note = ${APPEND_NOTE} WHERE id = :id AND status = 'QUEUED'`).run({
           retryAt,
-          note: m.noteLimitWait(agent, clockText(retryAt, settings.language)),
+          note: m.noteLimitWait(agent, clockText(retryAt, nowMs, settings.language)),
           id: run.id
         });
         return;
@@ -327,7 +342,7 @@ export function createScheduler({ db, runAgent, runScript, logsDir, now = Date.n
     const isFallback = decision.reason === "limit" && routine.isFallbackEnabled === 1 && !limits.isOnLimit(other);
     const nextAgent = isFallback ? other : agent;
     const runAt = isFallback ? nowMs : decision.nextRetryAt.getTime();
-    const note = isFallback ? m.noteLimitFallback(agent, other) : m.noteRetry(attempt, m[REASON_KEY[decision.reason]], clockText(runAt, language));
+    const note = isFallback ? m.noteLimitFallback(agent, other) : m.noteRetry(attempt, m[REASON_KEY[decision.reason]], clockText(runAt, nowMs, language));
     db.prepare(
       `UPDATE runs SET status = 'QUEUED', run_at = :runAt, force_agent = :forceAgent, exit_code = :exitCode, error = :error,
         note = ${APPEND_NOTE}

@@ -422,6 +422,50 @@ describe("limite de uso e retry", () => {
     expect(String(run.note)).toContain("CLAUDE no limite de uso");
   });
 
+  it.each(["You've hit your 5-hour limit", "You've hit your weekly limit · resets Sep 17 at 3pm"])(
+    "mensagem real do Claude aciona o fallback: %s",
+    async (message) => {
+      const id = createRoutine(db, routineInput({ isFallbackEnabled: true }), at(1, 0));
+      const { scheduler, calls } = newScheduler();
+      clock = at(14, 10);
+      scheduler.runNow(id);
+      calls[0].finish({ code: 1, result: message, stderrTail: "" });
+      await flush();
+      expect(calls.map((call) => call.input.agentKind)).toEqual(["CLAUDE", "CODEX"]);
+    }
+  );
+
+  it("limite semanal sem fallback: so uma execucao espera o reset, as ocorrencias seguintes sao puladas", async () => {
+    const id = createRoutine(db, routineInput({ days: EVERY_DAY, time: "09:00" }), at(1, 0));
+    const { scheduler, calls } = newScheduler();
+    clock = at(14, 8, 59);
+    scheduler.tick();
+    clock = at(14, 9);
+    scheduler.tick();
+    calls[0].finish({ code: 1, result: "You've hit your weekly limit · resets Sep 17 at 3pm", stderrTail: "" });
+    await flush();
+
+    for (const day of [15, 16, 17]) {
+      clock = at(day, 8, 59);
+      scheduler.tick();
+      clock = at(day, 9);
+      scheduler.tick();
+    }
+    const runs = runsOf(id);
+    expect(runs.map((run) => run.status).sort()).toEqual(["QUEUED", "SKIPPED", "SKIPPED", "SKIPPED"]);
+    expect(runs.find((run) => run.status === "QUEUED")).toMatchObject({ runAt: at(17, 15, 5), attempt: 1 });
+    expect(String(runs.find((run) => run.status === "QUEUED")?.note)).toContain("15:05 de 17/09");
+    expect(calls).toHaveLength(1);
+
+    clock = at(17, 15, 5);
+    scheduler.tick();
+    expect(calls).toHaveLength(2);
+    calls[1].finish();
+    await flush();
+    expect(runsOf(id).map((run) => run.status).sort()).toEqual(["SKIPPED", "SKIPPED", "SKIPPED", "SUCCEEDED"]);
+    expect(calls).toHaveLength(2);
+  });
+
   it("agente no limite conhecido: com fallback inicia no outro; sem fallback adia sem gastar tentativa", () => {
     const withFallback = createRoutine(db, routineInput({ name: "Com fallback", isFallbackEnabled: true }), at(1, 0));
     const withoutFallback = createRoutine(db, routineInput({ name: "Sem fallback" }), at(1, 0));
