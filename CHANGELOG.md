@@ -7,6 +7,13 @@ commit on `main`.
 
 ### Added
 
+- **December 2026 models in the routine dialog.** Claude Fable 5.2 (`claude-fable-5-2`) and Haiku 5.5
+  (`claude-haiku-5-5`); Codex ASTRA 6.2, SOL 6.2 and TERRA 6.1 (`gpt-6.2-astra`, `gpt-6.2-sol`,
+  `gpt-6.1-terra`). The 6.2 models need a recent Codex CLI: with a ChatGPT account, 0.159 refuses them
+  and 0.174 runs them. Codex effort now goes up to `xhigh` and `max`, so a Claude routine that falls
+  back to Codex keeps its effort instead of dropping to `medium`. `minimal` leaves the list because
+  the `gpt-6` models reject it; a routine saved with it now runs with `low`.
+
 - **Headless Linux server.** `service/install.sh` takes `--env-file=<file>`, repeatable (each one
   becomes an `EnvironmentFile=` line in the systemd unit, so a credential reaches the service without
   living in the project) and `--linger` (keeps the user's systemd running with nobody logged in). The runner still

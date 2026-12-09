@@ -51,7 +51,7 @@ comando não existe.
   "name": "Resumo diário do Google Ads",
   "agentKind": "CLAUDE",
   "directory": "clientes/loja",
-  "model": "claude-opus-5",
+  "model": "claude-opus-5-5",
   "effort": "high",
   "timeoutMinutes": 60,
   "isFallbackEnabled": true,
