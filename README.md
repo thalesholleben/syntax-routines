@@ -65,7 +65,8 @@ no support channel with a deadline; see [SUPPORT.md](SUPPORT.md).
 - **PC off at the scheduled time.** Each fixed-time routine chooses "skip this one" or "run at
   boot", with the delay set in Settings. Missed several times, only the latest counts.
 - **Agent usage limits.** Up to three attempts. With "switch agent automatically" on, it falls
-  back to the other agent; off, it waits for the reset time.
+  back to the other agent; off, it waits for the reset time. Only one run per routine waits: the
+  occurrences in between are skipped.
 - **E-mail on failure.** Every run that ends in failure (exit code, timeout, exhausted limit,
   directory outside the root folder, app closed mid-run) produces an e-mail with the routine,
   the error and the panel link. Success stays quiet. Each routine has an "E-mail me when it fails"

@@ -14,6 +14,8 @@ const LIMIT_MARKERS = [
   /usage limit/i,
   /rate.?limit/i,
   /\blimit reached\b/i,
+  // Claude Code: "You've hit your 5-hour limit", "... session limit", "... Opus limit", "You've reached your Fable limit".
+  /\b(?:hit|reached) your (?:[^\s.]+ ){0,4}limit\b/i,
   /too many requests/i,
   /\b429\b/,
   /quota/i,
@@ -42,9 +44,18 @@ export function classifyError(text: string): ErrorClass {
   return "transient";
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const HALF_YEAR_MS = 182 * 24 * 60 * 60 * 1000;
+
+function to24Hour(hour: number, meridiem: string | undefined): number {
+  if (meridiem?.toLowerCase() === "pm" && hour < 12) return hour + 12;
+  if (meridiem?.toLowerCase() === "am" && hour === 12) return 0;
+  return hour;
+}
+
 /**
  * Tenta extrair o horario de reset do limite a partir do stdout/stderr.
- * Suporta "resets at 3pm", "resets at 15:00", "try again in 2 hours", epoch e ISO.
+ * Suporta "resets at 3pm", "resets at 15:00", "resets Dec 12 at 3pm", "try again in 2 hours", epoch e ISO.
  */
 export function parseLimitReset(text: string, now = new Date()): Date | null {
   const sample = text.slice(0, 8000);
@@ -72,15 +83,25 @@ export function parseLimitReset(text: string, now = new Date()): Date | null {
     return new Date(now.getTime() + amount * unitMs);
   }
 
+  // Limite semanal. Claude: "resets Dec 12 at 3pm" / "resets Dec 12, 3pm"; Codex: "try again at Nov 27th, 2026 4:30 PM"
+  const dated =
+    /(?:resets?|try again)\s+(?:at\s+|on\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?(?:,|\s+at)?\s+(\d{1,2})(?!\d)(?::(\d{2}))?\s*(am|pm)?/i.exec(
+      sample
+    );
+  if (dated) {
+    const month = MONTHS.indexOf(dated[1].toLowerCase());
+    const hour = to24Hour(Number(dated[4]), dated[6]);
+    const target = new Date(dated[3] ? Number(dated[3]) : now.getFullYear(), month, Number(dated[2]), hour, Number(dated[5] ?? 0));
+    // Sem ano no texto, "Jan 2" lido em dezembro e do ano que vem; um reset que acabou de passar continua neste ano.
+    if (!dated[3] && now.getTime() - target.getTime() > HALF_YEAR_MS) target.setFullYear(target.getFullYear() + 1);
+    return target;
+  }
+
   // "resets at 3pm" / "resets at 3:30am" / "reset at 15:00" / Codex: "try again at 7:45 AM"
   const clock = /(?:reset[s]?|try again)\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i.exec(sample);
   if (clock) {
-    const hour12 = Number(clock[1]);
+    const hour = to24Hour(Number(clock[1]), clock[3]);
     const minutes = clock[2] ? Number(clock[2]) : 0;
-    const meridiem = clock[3]?.toLowerCase();
-    let hour = hour12;
-    if (meridiem === "pm" && hour12 < 12) hour += 12;
-    if (meridiem === "am" && hour12 === 12) hour = 0;
     if (hour >= 0 && hour <= 23 && minutes >= 0 && minutes <= 59) {
       const target = new Date(now);
       target.setHours(hour, minutes, 0, 0);

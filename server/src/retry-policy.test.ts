@@ -11,6 +11,18 @@ describe("classifyError", () => {
     expect(classifyError("429 Too Many Requests")).toBe("limit");
   });
 
+  it.each([
+    "You've hit your 5-hour limit",
+    "You've hit your session limit · resets 7:20pm (America/Sao_Paulo)",
+    "You've hit your weekly limit · resets Sep 17 at 3pm",
+    "You've hit your Opus limit",
+    "You've hit your org's monthly usage limit",
+    "You've hit your limit",
+    "You've reached your Fable limit for this week."
+  ])("mensagem real do Claude: %s", (message) => {
+    expect(classifyError(`CLAUDE encerrou com código 1.\n${message}`)).toBe("limit");
+  });
+
   it("fatal", () => {
     expect(classifyError("Error: not authenticated")).toBe("fatal");
     expect(classifyError("'claud' is not recognized as an internal or external command")).toBe("fatal");
@@ -19,6 +31,7 @@ describe("classifyError", () => {
 
   it("transitorio", () => {
     expect(classifyError("CLAUDE encerrou com codigo 1.\nsocket hang up")).toBe("transient");
+    expect(classifyError("The file is over the size limit")).toBe("transient");
   });
 });
 
@@ -40,6 +53,32 @@ describe("parseLimitReset", () => {
     expect(decideRetry({ text: message, attemptCount: 1, maxAttempts: 3, now: earlyMorning }).nextRetryAt).toEqual(
       new Date(2026, 8, 14, 7, 50, 0)
     );
+  });
+
+  it("limite de 5 horas do Claude, com o fuso depois do horario", () => {
+    expect(parseLimitReset("You've hit your 5-hour limit · resets 7:20pm (America/Sao_Paulo)", now)).toEqual(new Date(2026, 8, 14, 19, 20, 0));
+  });
+
+  it.each([
+    ["You've hit your weekly limit · resets Sep 17 at 3pm", new Date(2026, 8, 17, 15, 0, 0)],
+    ["You've hit your weekly limit · resets Sep 17, 3:30pm (America/Sao_Paulo)", new Date(2026, 8, 17, 15, 30, 0)],
+    ["You’ve hit your usage limit. Visit https://chatgpt.com/codex/settings/usage or try again at Nov 27th, 2026 4:30 PM.", new Date(2026, 10, 27, 16, 30, 0)],
+    ["You’ve hit your usage limit, try again at Oct 1st, 2026 12:32 AM.", new Date(2026, 9, 1, 0, 32, 0)]
+  ])("data por extenso: %s", (message, expected) => {
+    expect(parseLimitReset(message, now)).toEqual(expected);
+  });
+
+  it("data sem ano vira o ano seguinte so na virada do ano", () => {
+    const newYearsEve = new Date(2026, 11, 30, 10, 0, 0);
+    expect(parseLimitReset("weekly limit · resets Jan 2 at 3pm", newYearsEve)).toEqual(new Date(2027, 0, 2, 15, 0, 0));
+    // Mensagem lida logo depois do reset: continua sendo hoje, nao daqui a um ano.
+    const justAfter = new Date(2026, 8, 17, 15, 2, 0);
+    expect(parseLimitReset("weekly limit · resets Sep 17 at 3pm", justAfter)).toEqual(new Date(2026, 8, 17, 15, 0, 0));
+  });
+
+  it("data sem horario nao inventa hora", () => {
+    expect(parseLimitReset("weekly limit · resets Sep 17, 2026", now)).toBeNull();
+    expect(parseLimitReset("weekly limit · resets Sep 17", now)).toBeNull();
   });
 
   it("relativo", () => {

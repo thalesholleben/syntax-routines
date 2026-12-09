@@ -61,7 +61,8 @@ de suporte com prazo; veja [SUPPORT.md](SUPPORT.md).
 - **PC desligado no horário.** Cada rotina de hora fixa escolhe "Pular esta vez" ou "Executar ao
   ligar", com o atraso definido em Ajustes. Perdeu várias vezes, só a mais recente conta.
 - **Limite de uso dos agentes.** Até três tentativas. Com "Trocar de agente automaticamente"
-  ligado, cai para o outro agente; desligado, espera o horário de reset.
+  ligado, cai para o outro agente; desligado, espera o horário de reset. Só uma execução por rotina
+  espera: as ocorrências do meio são puladas.
 - **Aviso por e-mail.** Toda execução que termina em falha (código de saída, timeout, limite
   esgotado, diretório fora da pasta mãe, app encerrado no meio) gera um e-mail com a rotina, o
   erro e o link do painel. Sucesso não avisa. Cada rotina tem a chave "Avisar por e-mail quando
