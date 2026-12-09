@@ -1,5 +1,6 @@
 // Agentes, modelos e efforts aceitos, copiados de dispatch-settings.ts do Syntax Ops.
-// Claude Code: `--effort <low|medium|high|xhigh|max>`. Codex: `-c model_reasoning_effort=<minimal|low|medium|high>`.
+// Claude Code: `--effort <low|medium|high|xhigh|max>`. Codex: `-c model_reasoning_effort=<low|medium|high|xhigh|max>`.
+// `minimal` saiu do Codex: os modelos gpt-6* respondem 400 (medido em 09/12/2026).
 
 export const AGENT_KINDS = ["CLAUDE", "CODEX"] as const;
 export type AgentKind = (typeof AGENT_KINDS)[number];
@@ -14,21 +15,27 @@ export function isAgentKind(kind: string): kind is AgentKind {
 
 export const EFFORTS_BY_KIND: Record<AgentKind, readonly string[]> = {
   CLAUDE: ["low", "medium", "high", "xhigh", "max"],
-  CODEX: ["minimal", "low", "medium", "high"]
+  CODEX: ["low", "medium", "high", "xhigh", "max"]
 };
 
 // Do mais novo para o mais antigo, como os CLIs listam. A geracao entra no rotulo desde que existem
 // duas em uso (SOL 6 e SOL 5.6 sao modelos diferentes); o `value` e o que vai no `--model`, e nao muda.
 export const MODELS_BY_KIND: Record<AgentKind, readonly { value: string; label: string }[]> = {
   CLAUDE: [
+    { value: "claude-fable-5-2", label: "Fable 5.2" },
     { value: "claude-opus-5-5", label: "Opus 5.5" },
     { value: "claude-opus-5", label: "Opus 5" },
     { value: "claude-sonnet-5-5", label: "Sonnet 5.5" },
     { value: "claude-sonnet-5", label: "Sonnet 5" },
+    { value: "claude-haiku-5-5", label: "Haiku 5.5" },
     { value: "claude-haiku-4-5-20251001", label: "Haiku 4.5" }
   ],
+  // Os gpt-6.2 pedem Codex CLI novo: com conta ChatGPT, o 0.159 recusa e o 0.174 roda.
   CODEX: [
+    { value: "gpt-6.2-astra", label: "ASTRA 6.2" },
+    { value: "gpt-6.2-sol", label: "SOL 6.2" },
     { value: "gpt-6.1-sol", label: "SOL 6.1" },
+    { value: "gpt-6.1-terra", label: "TERRA 6.1" },
     { value: "gpt-6-astra", label: "ASTRA 6" },
     { value: "gpt-6-sol", label: "SOL 6" },
     { value: "gpt-6-luna", label: "LUNA 6" },
@@ -52,7 +59,8 @@ export function otherAgent(kind: AgentKind): AgentKind {
   return kind === "CLAUDE" ? "CODEX" : "CLAUDE";
 }
 
-/** Effort que nao existe no agente (ex.: "max" ao cair do Claude para o Codex) vira "medium". */
+/** Effort que nao existe no agente vira "medium"; `minimal`, aposentado no Codex, vira "low". */
 export function normalizeEffort(kind: AgentKind, effort: string): string {
-  return EFFORTS_BY_KIND[kind].includes(effort) ? effort : "medium";
+  if (EFFORTS_BY_KIND[kind].includes(effort)) return effort;
+  return effort === "minimal" ? "low" : "medium";
 }

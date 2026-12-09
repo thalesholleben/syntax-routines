@@ -133,9 +133,10 @@ describe("decideRetry", () => {
 });
 
 describe("normalizeEffort", () => {
-  it("mantem effort valido e troca o invalido por medium", () => {
+  it("mantem effort valido, aproxima o minimal aposentado e troca o resto por medium", () => {
     expect(normalizeEffort("CODEX", "high")).toBe("high");
-    expect(normalizeEffort("CODEX", "max")).toBe("medium");
-    expect(normalizeEffort("CLAUDE", "minimal")).toBe("medium");
+    expect(normalizeEffort("CODEX", "max")).toBe("max");
+    expect(normalizeEffort("CODEX", "minimal")).toBe("low");
+    expect(normalizeEffort("CODEX", "none")).toBe("medium");
   });
 });

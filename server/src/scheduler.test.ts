@@ -406,7 +406,7 @@ describe("limite de uso e retry", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("com fallback volta para a fila agora com o outro agente, modelo padrao e effort normalizado", async () => {
+  it("com fallback volta para a fila agora com o outro agente, modelo padrao e o mesmo effort", async () => {
     const id = createRoutine(db, routineInput({ isFallbackEnabled: true, effort: "max" }), at(1, 0));
     const { scheduler, calls } = newScheduler();
     clock = at(14, 10);
@@ -416,7 +416,7 @@ describe("limite de uso e retry", () => {
     calls[0].finish(limitError);
     await flush();
     expect(calls).toHaveLength(2);
-    expect(calls[1].input).toMatchObject({ agentKind: "CODEX", bin: "codex", model: null, effort: "medium", attempt: 2 });
+    expect(calls[1].input).toMatchObject({ agentKind: "CODEX", bin: "codex", model: null, effort: "max", attempt: 2 });
     const [run] = runsOf(id);
     expect(run).toMatchObject({ status: "RUNNING", agentKind: "CODEX", forceAgent: "CODEX", attempt: 2 });
     expect(String(run.note)).toContain("CLAUDE no limite de uso");

@@ -372,7 +372,7 @@ describe("com sessao", () => {
     ["dias vazios", { days: [] }],
     ["dias repetidos", { days: [1, 1] }],
     ["dia 7", { days: [7] }],
-    ["effort de outro agente", { agentKind: "CODEX", model: null, effort: "max" }],
+    ["effort que o agente recusa", { agentKind: "CODEX", model: null, effort: "minimal" }],
     ["modelo de outro agente", { model: "gpt-5.6-sol" }],
     ["timeout 0", { timeoutMinutes: 0 }],
     ["timeout 241", { timeoutMinutes: 241 }],
