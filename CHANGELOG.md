@@ -7,6 +7,9 @@ commit on `main`.
 
 ### Added
 
+- **Claude Opus 5.6 and Sonnet 5.6** (`claude-opus-5-6`, `claude-sonnet-5-6`) in the routine dialog. The 5.5
+  models stay in the list and saved routines keep their model.
+
 - **December 2026 models in the routine dialog.** Claude Fable 5.2 (`claude-fable-5-2`) and Haiku 5.5
   (`claude-haiku-5-5`); Codex ASTRA 6.2, SOL 6.2 and TERRA 6.1 (`gpt-6.2-astra`, `gpt-6.2-sol`,
   `gpt-6.1-terra`). The 6.2 models need a recent Codex CLI: with a ChatGPT account, 0.159 refuses them
