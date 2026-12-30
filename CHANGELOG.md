@@ -7,6 +7,12 @@ commit on `main`.
 
 ### Added
 
+- **Fallback profile.** `FALLBACK_CODEX_MODEL`, `FALLBACK_CODEX_EFFORT`, `FALLBACK_CLAUDE_MODEL` and
+  `FALLBACK_CLAUDE_EFFORT` set the model and effort of the agent that takes over at the usage limit; without them it
+  keeps the CLI default model and the routine's effort. The agent taking over is told that the other one may have
+  stopped halfway, so it checks before repeating an external action, and its commands inherit
+  `SYNTAX_ROUTINES_FALLBACK_FROM`, `_AGENT` and `_MODEL`, so a notification script can say who did the work.
+
 - **Claude Opus 5.6 and Sonnet 5.6** (`claude-opus-5-6`, `claude-sonnet-5-6`) in the routine dialog. The 5.5
   models stay in the list and saved routines keep their model.
 

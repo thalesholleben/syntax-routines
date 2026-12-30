@@ -76,7 +76,7 @@ comando não existe.
 | `model` | um dos modelos do agente (veja `settings`), ou `null` para o padrão do CLI. Em `SCRIPT`, sempre `null` |
 | `effort` | da lista do agente. Em `SCRIPT`, string vazia |
 | `timeoutMinutes` | 15 a 240. Estourou, a execução falha e avisa |
-| `isFallbackEnabled` | `true` troca de agente quando o outro está no limite de uso. Só faz sentido em agente |
+| `isFallbackEnabled` | `true` troca de agente quando o outro está no limite de uso. Só faz sentido em agente. Modelo e effort de quem assume vêm de `FALLBACK_CODEX_*` e `FALLBACK_CLAUDE_*`, no `.env` ou no ambiente do serviço |
 | `days` | 0 é domingo, 6 é sábado. Pelo menos um |
 | `time` | `HH:MM` local. Ignorado quando há intervalo |
 | `intervalMinutes` | `null` para hora fixa, ou um dos valores de `settings` (5 min a 12 h) |

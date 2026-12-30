@@ -61,6 +61,24 @@ export function otherAgent(kind: AgentKind): AgentKind {
   return kind === "CLAUDE" ? "CODEX" : "CLAUDE";
 }
 
+/** Modelo e effort de quem assume no limite de uso; nulo = padrao do CLI e effort da rotina. */
+export interface FallbackProfile {
+  model: string | null;
+  effort: string | null;
+}
+
+/**
+ * Le `FALLBACK_CLAUDE_MODEL`, `FALLBACK_CLAUDE_EFFORT`, `FALLBACK_CODEX_MODEL` e `FALLBACK_CODEX_EFFORT` (ambiente do
+ * servico ou `.env`). Effort que o agente nao aceita e ignorado; modelo recusado cai no padrao do CLI, no runner.
+ */
+export function readFallbackProfiles(env: NodeJS.ProcessEnv): Record<AgentKind, FallbackProfile> {
+  const read = (kind: AgentKind): FallbackProfile => {
+    const effort = env[`FALLBACK_${kind}_EFFORT`]?.trim() ?? "";
+    return { model: env[`FALLBACK_${kind}_MODEL`]?.trim() || null, effort: EFFORTS_BY_KIND[kind].includes(effort) ? effort : null };
+  };
+  return { CLAUDE: read("CLAUDE"), CODEX: read("CODEX") };
+}
+
 /** Effort que nao existe no agente vira "medium"; `minimal`, aposentado no Codex, vira "low". */
 export function normalizeEffort(kind: AgentKind, effort: string): string {
   if (EFFORTS_BY_KIND[kind].includes(effort)) return effort;

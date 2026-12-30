@@ -165,7 +165,7 @@ function scriptInput(overrides: Partial<RoutineInput> = {}): RoutineInput {
   });
 }
 
-function newScheduler(database: Db = db, options: { mailer?: Mailer } = {}) {
+function newScheduler(database: Db = db, options: Pick<Parameters<typeof createScheduler>[0], "mailer" | "fallbackProfiles"> = {}) {
   const runner = createFakeRunner();
   const scheduler = createScheduler({
     db: database,
@@ -174,7 +174,8 @@ function newScheduler(database: Db = db, options: { mailer?: Mailer } = {}) {
     logsDir: path.join(tmp, "logs"),
     now: () => clock,
     mailer: options.mailer,
-    panelUrl: "http://127.0.0.1:4090/"
+    panelUrl: "http://127.0.0.1:4090/",
+    fallbackProfiles: options.fallbackProfiles
   });
   return { scheduler, calls: runner.calls, scriptCalls: runner.scriptCalls };
 }
@@ -479,6 +480,27 @@ describe("limite de uso e retry", () => {
     scheduler.runNow(withoutFallback);
     expect(calls).toHaveLength(1);
     expect(runsOf(withoutFallback)).toMatchObject([{ status: "QUEUED", runAt: at(14, 15, 5), attempt: 0 }]);
+  });
+
+  it("perfil de fallback fixa modelo e effort de quem assume, avisa o agente e marca a execucao", async () => {
+    const id = createRoutine(db, routineInput({ isFallbackEnabled: true, effort: "medium", prompt: "Pedido da rotina" }), at(1, 0));
+    const { scheduler, calls } = newScheduler(db, { fallbackProfiles: { CODEX: { model: "gpt-6.2-astra", effort: "xhigh" } } });
+    clock = at(14, 10);
+    scheduler.runNow(id);
+    expect(calls[0].input).toMatchObject({ agentKind: "CLAUDE", effort: "medium", prompt: "Pedido da rotina", fallbackFrom: null });
+
+    calls[0].finish(limitError);
+    await flush();
+    expect(calls[1].input).toMatchObject({ agentKind: "CODEX", model: "gpt-6.2-astra", effort: "xhigh", fallbackFrom: "CLAUDE" });
+    expect(calls[1].input.prompt).toMatch(/^\[Syntax Routines\] .*CLAUDE.*\n\nPedido da rotina$/s);
+  });
+
+  it("rotina que ja e do Codex nao usa o perfil de fallback", () => {
+    const id = createRoutine(db, routineInput({ agentKind: "CODEX", model: "gpt-6.2-sol", effort: "low", isFallbackEnabled: true }), at(1, 0));
+    const { scheduler, calls } = newScheduler(db, { fallbackProfiles: { CODEX: { model: "gpt-6.2-astra", effort: "xhigh" } } });
+    clock = at(14, 10);
+    scheduler.runNow(id);
+    expect(calls[0].input).toMatchObject({ agentKind: "CODEX", model: "gpt-6.2-sol", effort: "low", fallbackFrom: null });
   });
 
   it("terceira falha encerra como FAILED", async () => {

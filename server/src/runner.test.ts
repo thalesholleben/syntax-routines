@@ -4,7 +4,8 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { buildArgs, buildChildEnv, runAgent, runScript, type AgentRunInput, type ScriptRunInput } from "./runner";
+import { readFallbackProfiles } from "./agents";
+import { buildArgs, buildChildEnv, fallbackEnv, runAgent, runScript, type AgentRunInput, type ScriptRunInput } from "./runner";
 
 let tmp = "";
 
@@ -50,6 +51,26 @@ describe("buildChildEnv", () => {
       CLAUDE_CODE_USE_BEDROCK: "1"
     });
     expect(env).toEqual({ PATH: "/usr/bin", CLAUDE_CODE_OAUTH_TOKEN: "token-de-teste", CLAUDE_CODE_USE_BEDROCK: "1" });
+  });
+});
+
+describe("fallback", () => {
+  it("marca o ambiente so da execucao em fallback e nunca herda a marca de fora", () => {
+    expect(fallbackEnv(null, "CODEX", "gpt-6.2-astra")).toEqual({});
+    expect(fallbackEnv("CLAUDE", "CODEX", "gpt-6.2-astra")).toEqual({
+      SYNTAX_ROUTINES_FALLBACK_FROM: "CLAUDE",
+      SYNTAX_ROUTINES_FALLBACK_AGENT: "CODEX",
+      SYNTAX_ROUTINES_FALLBACK_MODEL: "gpt-6.2-astra"
+    });
+    expect(fallbackEnv("CLAUDE", "CODEX", null).SYNTAX_ROUTINES_FALLBACK_MODEL).toBe("");
+    expect(buildChildEnv({ PATH: "/usr/bin", SYNTAX_ROUTINES_FALLBACK_MODEL: "gpt-6.2-astra" })).toEqual({ PATH: "/usr/bin" });
+  });
+
+  it("le o perfil do ambiente e ignora effort que o agente nao aceita", () => {
+    expect(readFallbackProfiles({ FALLBACK_CODEX_MODEL: " gpt-6.2-astra ", FALLBACK_CODEX_EFFORT: "xhigh", FALLBACK_CLAUDE_EFFORT: "ultra" })).toEqual({
+      CLAUDE: { model: null, effort: null },
+      CODEX: { model: "gpt-6.2-astra", effort: "xhigh" }
+    });
   });
 });
 

@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { MAX_ATTEMPTS, normalizeEffort, otherAgent, type AgentKind, type ExecutorKind } from "./agents";
+import { MAX_ATTEMPTS, normalizeEffort, otherAgent, type AgentKind, type ExecutorKind, type FallbackProfile } from "./agents";
 import { transaction, type Db } from "./db";
 import { checkDirectory } from "./directories";
 import { LOCALE, messages, type Language } from "./i18n";
@@ -81,9 +81,20 @@ export interface SchedulerDeps {
   /** Envia os avisos de falha; sem mailer (ou sem destinatario em Ajustes) ninguem e avisado. */
   mailer?: Mailer;
   panelUrl?: string;
+  /** Modelo e effort de cada agente quando ele assume no lugar do outro; sem perfil, padrao do CLI e effort da rotina. */
+  fallbackProfiles?: Partial<Record<AgentKind, FallbackProfile>>;
 }
 
-export function createScheduler({ db, runAgent, runScript, logsDir, now = Date.now, mailer, panelUrl = DEFAULT_PANEL_URL }: SchedulerDeps) {
+export function createScheduler({
+  db,
+  runAgent,
+  runScript,
+  logsDir,
+  now = Date.now,
+  mailer,
+  panelUrl = DEFAULT_PANEL_URL,
+  fallbackProfiles = {}
+}: SchedulerDeps) {
   const limits = new LimitTracker(now);
   const running = new Map<number, AgentRunHandle>();
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -244,15 +255,18 @@ export function createScheduler({ db, runAgent, runScript, logsDir, now = Date.n
 
     const attempt = run.attempt + 1;
     const isOriginalAgent = agent === routine.agentKind;
+    const profile = isOriginalAgent ? undefined : fallbackProfiles[agent];
     const handle = runAgent({
       runId: run.id,
       agentKind: agent,
       bin: agent === "CLAUDE" ? settings.claudeBin : settings.codexBin,
       directory: directory.real,
-      // O modelo escolhido pertence ao agente da rotina; no fallback vai o padrao do CLI do outro.
-      model: isOriginalAgent ? routine.model : null,
-      effort: normalizeEffort(agent, routine.effort),
-      prompt: routine.prompt,
+      // O modelo escolhido pertence ao agente da rotina; no fallback vai o do perfil ou o padrao do CLI do outro.
+      model: isOriginalAgent ? routine.model : (profile?.model ?? null),
+      effort: profile?.effort ?? normalizeEffort(agent, routine.effort),
+      // O agente da rotina pode ter parado no meio: quem assume precisa saber para nao repetir o que ja saiu.
+      prompt: isOriginalAgent ? routine.prompt : `${m.promptFallback(routine.agentKind)}\n\n${routine.prompt}`,
+      fallbackFrom: isOriginalAgent ? null : routine.agentKind,
       timeoutMs: routine.timeoutMinutes * 60_000,
       logFile: path.join(logsDir, `${run.id}.log`),
       attempt
