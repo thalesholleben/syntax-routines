@@ -12,6 +12,8 @@ commit on `main`.
   keeps the CLI default model and the routine's effort. The agent taking over is told that the other one may have
   stopped halfway, so it checks before repeating an external action, and its commands inherit
   `SYNTAX_ROUTINES_FALLBACK_FROM`, `_AGENT` and `_MODEL`, so a notification script can say who did the work.
+- **`SYNTAX_ROUTINES_RUN_ID`** in the environment of every agent run: a tool that needs a person's approval can tell it is
+  inside a scheduled run and refuse.
 
 - **Claude Opus 5.6 and Sonnet 5.6** (`claude-opus-5-6`, `claude-sonnet-5-6`) in the routine dialog. The 5.5
   models stay in the list and saved routines keep their model.

@@ -147,14 +147,14 @@ const KEPT_CLAUDE_VARS = new Set([
 /**
  * Remove marcadores de sessao Claude Code herdados (CLAUDECODE, CLAUDE_CODE_*, CLAUDE_AGENT_SDK_*): sem isso o
  * `claude` recusa por deteccao de sessao aninhada quando o app sobe de dentro de um Claude Code. Fica so o que
- * esta em `KEPT_CLAUDE_VARS`. As marcas `SYNTAX_ROUTINES_FALLBACK_*` herdadas tambem saem: so valem para a execucao
- * que esta de fato em fallback.
+ * esta em `KEPT_CLAUDE_VARS`. As marcas `SYNTAX_ROUTINES_FALLBACK_*` e `SYNTAX_ROUTINES_RUN_ID` herdadas tambem saem: so
+ * valem para a execucao que as recebeu.
  */
 export function buildChildEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const env = { ...source };
   for (const key of Object.keys(env)) {
     if (KEPT_CLAUDE_VARS.has(key.toUpperCase())) continue;
-    if (/^CLAUDECODE$|^CLAUDE_CODE|^CLAUDE_AGENT_SDK|^SYNTAX_ROUTINES_FALLBACK_/i.test(key)) delete env[key];
+    if (/^CLAUDECODE$|^CLAUDE_CODE|^CLAUDE_AGENT_SDK|^SYNTAX_ROUTINES_FALLBACK_|^SYNTAX_ROUTINES_RUN_ID$/i.test(key)) delete env[key];
   }
   return env;
 }
@@ -293,7 +293,8 @@ export const runAgent: RunAgent = (input) => {
         posix: { bin: input.bin, args, useShell: false },
         cwd: input.directory,
         stdin: input.prompt,
-        env: fallbackEnv(input.fallbackFrom, input.agentKind, model),
+        // RUN_ID diz a uma ferramenta chamada pelo agente que nao ha pessoa nesta sessao (ex.: comando que exige aprovacao).
+        env: { SYNTAX_ROUTINES_RUN_ID: String(input.runId), ...fallbackEnv(input.fallbackFrom, input.agentKind, model) },
         timeoutMs: input.timeoutMs,
         logStream,
         parse

@@ -63,7 +63,7 @@ describe("fallback", () => {
       SYNTAX_ROUTINES_FALLBACK_MODEL: "gpt-6.2-astra"
     });
     expect(fallbackEnv("CLAUDE", "CODEX", null).SYNTAX_ROUTINES_FALLBACK_MODEL).toBe("");
-    expect(buildChildEnv({ PATH: "/usr/bin", SYNTAX_ROUTINES_FALLBACK_MODEL: "gpt-6.2-astra" })).toEqual({ PATH: "/usr/bin" });
+    expect(buildChildEnv({ PATH: "/usr/bin", SYNTAX_ROUTINES_FALLBACK_MODEL: "gpt-6.2-astra", SYNTAX_ROUTINES_RUN_ID: "7" })).toEqual({ PATH: "/usr/bin" });
   });
 
   it("le o perfil do ambiente e ignora effort que o agente nao aceita", () => {
@@ -113,6 +113,11 @@ describe.runIf(process.platform === "win32")("runAgent", () => {
     expect(outcome).toMatchObject({ code: 0, result: "ok fake", isTimedOut: false, isKilled: false, spawnError: null });
     expect(readFileSync(path.join(tmp, "stdin.txt"), "utf8")).toContain("linha 2");
     expect(readFileSync(path.join(tmp, "logs", "1.log"), "utf8")).toContain("=== tentativa 1");
+  }, 20_000);
+
+  it("o agente recebe o id da execucao no ambiente", async () => {
+    const bin = writeCmd("fake-env.cmd", ["@echo off", "more > nul", 'echo {"type":"result","result":"run %SYNTAX_ROUTINES_RUN_ID%"}']);
+    expect((await runAgent(runInput(bin, 5)).done).result).toBe("run 5");
   }, 20_000);
 
   it("codigo diferente de zero devolve o stderr", async () => {
