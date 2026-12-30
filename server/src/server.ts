@@ -1,6 +1,7 @@
 import http from "node:http";
 import path from "node:path";
 
+import { readFallbackProfiles } from "./agents";
 import { createApp } from "./app";
 import { openDb } from "./db";
 import { log, setLogFile } from "./log";
@@ -42,7 +43,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     logsDir,
     now,
     mailer,
-    panelUrl
+    panelUrl,
+    fallbackProfiles: readFallbackProfiles(process.env)
   });
   const server = http.createServer(
     createApp({ db, scheduler, logsDir, mailer, panelUrl, clientDir: options.clientDir, isDev: options.isDev, now })

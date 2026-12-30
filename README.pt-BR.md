@@ -62,7 +62,10 @@ de suporte com prazo; veja [SUPPORT.md](SUPPORT.md).
   ligar", com o atraso definido em Ajustes. Perdeu várias vezes, só a mais recente conta.
 - **Limite de uso dos agentes.** Até três tentativas. Com "Trocar de agente automaticamente"
   ligado, cai para o outro agente; desligado, espera o horário de reset. Só uma execução por rotina
-  espera: as ocorrências do meio são puladas.
+  espera: as ocorrências do meio são puladas. `FALLBACK_CODEX_MODEL`, `FALLBACK_CODEX_EFFORT` e o par
+  `FALLBACK_CLAUDE_*` (no `.env` ou no ambiente do serviço) dizem com que modelo e effort roda quem assume, e
+  essa execução leva `SYNTAX_ROUTINES_FALLBACK_FROM`, `_AGENT` e `_MODEL`, para os seus scripts saberem.
+  Toda execução de agente leva também `SYNTAX_ROUTINES_RUN_ID`: a ferramenta que exige aprovação de uma pessoa pode recusar ali.
 - **Aviso por e-mail.** Toda execução que termina em falha (código de saída, timeout, limite
   esgotado, diretório fora da pasta mãe, app encerrado no meio) gera um e-mail com a rotina, o
   erro e o link do painel. Sucesso não avisa. Cada rotina tem a chave "Avisar por e-mail quando

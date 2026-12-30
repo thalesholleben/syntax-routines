@@ -108,6 +108,8 @@ const pt = {
   noteLimitAlreadyWaiting: (agent: string) => `${agent} no limite de uso; outra execução desta rotina já espera o limite voltar.`,
   clockOnDay: (clock: string, day: string) => `${clock} de ${day}`,
   noteLimitFallback: (agent: string, other: string) => `${agent} no limite de uso; nova tentativa com ${other}.`,
+  promptFallback: (agent: string) =>
+    `[Syntax Routines] Você assumiu esta rotina porque o ${agent} está no limite de uso. Ele pode ter parado no meio desta mesma execução: antes de cada ação com efeito externo (enviar, publicar, alterar conta, cobrar), confira se ela já foi feita e não repita. Não delegue nada ao ${agent} nesta execução. O pedido da rotina, sem mudança, vem a seguir.`,
   noteRetry: (attempt: number, reason: string, clock: string) => `Tentativa ${attempt} falhou (${reason}); nova tentativa às ${clock}.`,
   reasonLimit: "limite de uso",
   reasonTransient: "erro temporário",
@@ -226,6 +228,8 @@ const en: Messages = {
   noteLimitAlreadyWaiting: (agent: string) => `${agent} at its usage limit; another run of this routine is already waiting for the reset.`,
   clockOnDay: (clock: string, day: string) => `${clock} on ${day}`,
   noteLimitFallback: (agent: string, other: string) => `${agent} at its usage limit; retrying with ${other}.`,
+  promptFallback: (agent: string) =>
+    `[Syntax Routines] You took over this routine because ${agent} is at its usage limit. It may have stopped halfway through this same run: before each action with an external effect (sending, publishing, changing an account, charging), check whether it was already done and do not repeat it. Do not delegate anything to ${agent} in this run. The routine's request, unchanged, follows.`,
   noteRetry: (attempt: number, reason: string, clock: string) => `Attempt ${attempt} failed (${reason}); retrying at ${clock}.`,
   reasonLimit: "usage limit",
   reasonTransient: "temporary error",

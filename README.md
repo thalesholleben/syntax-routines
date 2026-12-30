@@ -66,7 +66,10 @@ no support channel with a deadline; see [SUPPORT.md](SUPPORT.md).
   boot", with the delay set in Settings. Missed several times, only the latest counts.
 - **Agent usage limits.** Up to three attempts. With "switch agent automatically" on, it falls
   back to the other agent; off, it waits for the reset time. Only one run per routine waits: the
-  occurrences in between are skipped.
+  occurrences in between are skipped. `FALLBACK_CODEX_MODEL`, `FALLBACK_CODEX_EFFORT` and the
+  `FALLBACK_CLAUDE_*` pair (`.env` or service environment) choose what the agent taking over runs with,
+  and that run carries `SYNTAX_ROUTINES_FALLBACK_FROM`, `_AGENT` and `_MODEL`, so your own scripts can tell.
+  Every agent run also carries `SYNTAX_ROUTINES_RUN_ID`: a tool that needs a person's approval can refuse to run there.
 - **E-mail on failure.** Every run that ends in failure (exit code, timeout, exhausted limit,
   directory outside the root folder, app closed mid-run) produces an e-mail with the routine,
   the error and the panel link. Success stays quiet. Each routine has an "E-mail me when it fails"
