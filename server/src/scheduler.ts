@@ -256,6 +256,7 @@ export function createScheduler({
     const attempt = run.attempt + 1;
     const isOriginalAgent = agent === routine.agentKind;
     const profile = isOriginalAgent ? undefined : fallbackProfiles[agent];
+    const logFile = path.join(logsDir, `${run.id}.log`);
     const handle = runAgent({
       runId: run.id,
       agentKind: agent,
@@ -264,11 +265,11 @@ export function createScheduler({
       // O modelo escolhido pertence ao agente da rotina; no fallback vai o do perfil ou o padrao do CLI do outro.
       model: isOriginalAgent ? routine.model : (profile?.model ?? null),
       effort: profile?.effort ?? normalizeEffort(agent, routine.effort),
-      // O agente da rotina pode ter parado no meio: quem assume precisa saber para nao repetir o que ja saiu.
-      prompt: isOriginalAgent ? routine.prompt : `${m.promptFallback(routine.agentKind)}\n\n${routine.prompt}`,
+      // O agente da rotina pode ter parado no meio: quem assume le no log o que ja saiu, em vez de perguntar a ninguem.
+      prompt: isOriginalAgent ? routine.prompt : `${m.promptFallback(routine.agentKind, logFile)}\n\n${routine.prompt}`,
       fallbackFrom: isOriginalAgent ? null : routine.agentKind,
       timeoutMs: routine.timeoutMinutes * 60_000,
-      logFile: path.join(logsDir, `${run.id}.log`),
+      logFile,
       attempt
     });
     log(`execução ${run.id} (${routine.name}) iniciada com ${agent}, tentativa ${attempt}`);

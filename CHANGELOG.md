@@ -9,8 +9,9 @@ commit on `main`.
 
 - **Fallback profile.** `FALLBACK_CODEX_MODEL`, `FALLBACK_CODEX_EFFORT`, `FALLBACK_CLAUDE_MODEL` and
   `FALLBACK_CLAUDE_EFFORT` set the model and effort of the agent that takes over at the usage limit; without them it
-  keeps the CLI default model and the routine's effort. The agent taking over is told that the other one may have
-  stopped halfway, so it checks before repeating an external action, and its commands inherit
+  keeps the CLI default model and the routine's effort. The agent taking over gets the path of
+  the run log, to see what the other one already did before repeating an external action, and is told that nobody is
+  there to answer questions. Its commands inherit
   `SYNTAX_ROUTINES_FALLBACK_FROM`, `_AGENT` and `_MODEL`, so a notification script can say who did the work.
 - **`SYNTAX_ROUTINES_RUN_ID`** in the environment of every agent run: a tool that needs a person's approval can tell it is
   inside a scheduled run and refuse.
