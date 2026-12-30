@@ -108,8 +108,8 @@ const pt = {
   noteLimitAlreadyWaiting: (agent: string) => `${agent} no limite de uso; outra execução desta rotina já espera o limite voltar.`,
   clockOnDay: (clock: string, day: string) => `${clock} de ${day}`,
   noteLimitFallback: (agent: string, other: string) => `${agent} no limite de uso; nova tentativa com ${other}.`,
-  promptFallback: (agent: string) =>
-    `[Syntax Routines] Você assumiu esta rotina porque o ${agent} está no limite de uso. Ele pode ter parado no meio desta mesma execução: antes de cada ação com efeito externo (enviar, publicar, alterar conta, cobrar), confira se ela já foi feita e não repita. Não delegue nada ao ${agent} nesta execução. O pedido da rotina, sem mudança, vem a seguir.`,
+  promptFallback: (agent: string, logFile: string) =>
+    `[Syntax Routines] Você assumiu esta rotina porque o ${agent} está no limite de uso. O que ele chegou a fazer nesta mesma execução está neste log, nas tentativas marcadas com ${agent}: ${logFile}. Antes da primeira ação com efeito externo (enviar, publicar, alterar conta, cobrar), procure nele os comandos que rodaram, mesmo que o pedido abaixo limite o que você lê. Sem tentativa ou sem comando no log, ele não fez nada: faça tudo. O que o log mostra feito, não repita. O que começou e ficou sem resultado, confira no destino; se não der para conferir, não repita e diga isso no resultado. Ninguém acompanha esta execução: não faça perguntas, decida. Não delegue nada ao ${agent}. O pedido da rotina, sem mudança, vem a seguir.`,
   noteRetry: (attempt: number, reason: string, clock: string) => `Tentativa ${attempt} falhou (${reason}); nova tentativa às ${clock}.`,
   reasonLimit: "limite de uso",
   reasonTransient: "erro temporário",
@@ -228,8 +228,8 @@ const en: Messages = {
   noteLimitAlreadyWaiting: (agent: string) => `${agent} at its usage limit; another run of this routine is already waiting for the reset.`,
   clockOnDay: (clock: string, day: string) => `${clock} on ${day}`,
   noteLimitFallback: (agent: string, other: string) => `${agent} at its usage limit; retrying with ${other}.`,
-  promptFallback: (agent: string) =>
-    `[Syntax Routines] You took over this routine because ${agent} is at its usage limit. It may have stopped halfway through this same run: before each action with an external effect (sending, publishing, changing an account, charging), check whether it was already done and do not repeat it. Do not delegate anything to ${agent} in this run. The routine's request, unchanged, follows.`,
+  promptFallback: (agent: string, logFile: string) =>
+    `[Syntax Routines] You took over this routine because ${agent} is at its usage limit. What it got to do in this same run is in this log, under the attempts marked ${agent}: ${logFile}. Before the first action with an external effect (sending, publishing, changing an account, charging), look there for the commands it ran, even if the request below limits what you read. No attempt or no command in the log means it did nothing: do everything. Do not repeat what the log shows as done. If something started and has no result, check at the destination; if you cannot check, do not repeat it and say so in the result. Nobody is watching this run: do not ask questions, decide. Do not delegate anything to ${agent}. The routine's request, unchanged, follows.`,
   noteRetry: (attempt: number, reason: string, clock: string) => `Attempt ${attempt} failed (${reason}); retrying at ${clock}.`,
   reasonLimit: "usage limit",
   reasonTransient: "temporary error",

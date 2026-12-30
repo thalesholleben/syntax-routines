@@ -493,6 +493,7 @@ describe("limite de uso e retry", () => {
     await flush();
     expect(calls[1].input).toMatchObject({ agentKind: "CODEX", model: "gpt-6.2-astra", effort: "xhigh", fallbackFrom: "CLAUDE" });
     expect(calls[1].input.prompt).toMatch(/^\[Syntax Routines\] .*CLAUDE.*\n\nPedido da rotina$/s);
+    expect(calls[1].input.prompt).toContain(`: ${calls[0].input.logFile}. `); // o que o outro fez esta no log da mesma execucao
   });
 
   it("rotina que ja e do Codex nao usa o perfil de fallback", () => {
