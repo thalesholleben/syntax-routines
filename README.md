@@ -65,7 +65,8 @@ no support channel with a deadline; see [SUPPORT.md](SUPPORT.md).
 - **PC off at the scheduled time.** Each fixed-time routine chooses "skip this one" or "run at
   boot", with the delay set in Settings. Missed several times, only the latest counts.
 - **Agent usage limits.** Up to three attempts. With "switch agent automatically" on, it falls
-  back to the other agent; off, it waits for the reset time. Only one run per routine waits: the
+  back to the other agent, and if both are at the limit it waits for whichever comes back first; off, it
+  waits for the reset time. Only one run per routine waits: the
   occurrences in between are skipped. `FALLBACK_CODEX_MODEL`, `FALLBACK_CODEX_EFFORT` and the
   `FALLBACK_CLAUDE_*` pair (`.env` or service environment) choose what the agent taking over runs with,
   and that run carries `SYNTAX_ROUTINES_FALLBACK_FROM`, `_AGENT` and `_MODEL`, so your own scripts can tell.

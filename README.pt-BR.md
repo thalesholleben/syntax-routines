@@ -61,7 +61,8 @@ de suporte com prazo; veja [SUPPORT.md](SUPPORT.md).
 - **PC desligado no horário.** Cada rotina de hora fixa escolhe "Pular esta vez" ou "Executar ao
   ligar", com o atraso definido em Ajustes. Perdeu várias vezes, só a mais recente conta.
 - **Limite de uso dos agentes.** Até três tentativas. Com "Trocar de agente automaticamente"
-  ligado, cai para o outro agente; desligado, espera o horário de reset. Só uma execução por rotina
+  ligado, cai para o outro agente e, com os dois no limite, espera quem volta primeiro; desligado,
+  espera o horário de reset. Só uma execução por rotina
   espera: as ocorrências do meio são puladas. `FALLBACK_CODEX_MODEL`, `FALLBACK_CODEX_EFFORT` e o par
   `FALLBACK_CLAUDE_*` (no `.env` ou no ambiente do serviço) dizem com que modelo e effort roda quem assume, e
   essa execução leva `SYNTAX_ROUTINES_FALLBACK_FROM`, `_AGENT` e `_MODEL`, para os seus scripts saberem.

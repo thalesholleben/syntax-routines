@@ -482,6 +482,40 @@ describe("limite de uso e retry", () => {
     expect(runsOf(withoutFallback)).toMatchObject([{ status: "QUEUED", runAt: at(14, 15, 5), attempt: 0 }]);
   });
 
+  it("os dois no limite: quem assumiu cai e a execucao espera quem volta primeiro, nao o ultimo que falhou", async () => {
+    const id = createRoutine(db, routineInput({ isFallbackEnabled: true }), at(1, 0));
+    const { scheduler, calls } = newScheduler();
+    clock = at(14, 10);
+    scheduler.runNow(id);
+    calls[0].finish(limitError);
+    await flush();
+    calls[1].finish({ code: 1, result: "", stderrTail: "You've hit your usage limit. Try again at Sep 20th, 2026 10:47 PM." });
+    await flush();
+    expect(runsOf(id)).toMatchObject([{ status: "QUEUED", runAt: at(14, 15, 5), forceAgent: null, attempt: 2 }]);
+
+    clock = at(14, 15, 5);
+    scheduler.tick();
+    expect(calls.map((call) => call.input.agentKind)).toEqual(["CLAUDE", "CODEX", "CLAUDE"]);
+  });
+
+  it("os dois no limite conhecido: com fallback espera o outro quando ele volta antes; sem fallback espera o da rotina", () => {
+    const withFallback = createRoutine(db, routineInput({ name: "Com fallback", isFallbackEnabled: true }), at(1, 0));
+    const withoutFallback = createRoutine(db, routineInput({ name: "Sem fallback" }), at(1, 0));
+    const { scheduler, calls } = newScheduler();
+    clock = at(14, 10);
+    scheduler.limits.recordLimit("CLAUDE", new Date(at(17, 15)));
+    scheduler.limits.recordLimit("CODEX", new Date(at(14, 12)));
+    scheduler.runNow(withFallback);
+    scheduler.runNow(withoutFallback);
+    expect(calls).toHaveLength(0);
+    expect(runsOf(withFallback)).toMatchObject([{ status: "QUEUED", runAt: at(14, 12, 5), attempt: 0 }]);
+    expect(runsOf(withoutFallback)).toMatchObject([{ status: "QUEUED", runAt: at(17, 15, 5), attempt: 0 }]);
+
+    clock = at(14, 12, 5);
+    scheduler.tick();
+    expect(calls.map((call) => call.input.agentKind)).toEqual(["CODEX"]);
+  });
+
   it("perfil de fallback fixa modelo e effort de quem assume, avisa o agente e marca a execucao", async () => {
     const id = createRoutine(db, routineInput({ isFallbackEnabled: true, effort: "medium", prompt: "Pedido da rotina" }), at(1, 0));
     const { scheduler, calls } = newScheduler(db, { fallbackProfiles: { CODEX: { model: "gpt-6.2-astra", effort: "xhigh" } } });
