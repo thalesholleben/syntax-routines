@@ -103,6 +103,10 @@ commit on `main`.
 
 ### Fixed
 
+- **Both agents at the usage limit: the run waits for whichever comes back first.** With "switch agent automatically"
+  on, a run whose fallback agent also hit its limit waited for that agent's reset, even days away, while the routine's own
+  agent was back within hours; later occurrences were skipped as "already waiting".
+
 - **Claude's usage limit is recognized in its current wording.** "You've hit your 5-hour limit" (also
   session, weekly, Opus and Sonnet) was treated as a temporary error: the run retried on the same
   agent until it failed and never switched to Codex. The reset is now also read when it comes with a

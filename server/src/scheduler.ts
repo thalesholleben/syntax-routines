@@ -241,7 +241,9 @@ export function createScheduler({
           )
           .run({ id: run.id, now: nowMs, note: m.noteLimitAlreadyWaiting(agent) });
         if (Number(skipped.changes) === 1) return;
-        const retryAt = (limits.getResetAt(agent)?.getTime() ?? nowMs + UNKNOWN_RESET_WAIT_MS) + LIMIT_BUFFER_MS;
+        const backAt = (kind: AgentKind) => (limits.getResetAt(kind)?.getTime() ?? nowMs + UNKNOWN_RESET_WAIT_MS) + LIMIT_BUFFER_MS;
+        // Com a troca ligada, chegar aqui quer dizer os dois no limite: vale quem volta primeiro.
+        const retryAt = routine.isFallbackEnabled === 1 ? Math.min(backAt(agent), backAt(other)) : backAt(agent);
         db.prepare(`UPDATE runs SET run_at = :retryAt, note = ${APPEND_NOTE} WHERE id = :id AND status = 'QUEUED'`).run({
           retryAt,
           note: m.noteLimitWait(agent, clockText(retryAt, nowMs, settings.language)),
@@ -355,8 +357,13 @@ export function createScheduler({
 
     const other = otherAgent(agent);
     const isFallback = decision.reason === "limit" && routine.isFallbackEnabled === 1 && !limits.isOnLimit(other);
-    const nextAgent = isFallback ? other : agent;
-    const runAt = isFallback ? nowMs : decision.nextRetryAt.getTime();
+    // Os dois no limite: espera quem volta primeiro. Sem isso, o limite de dias de quem assumiu segurava a execucao
+    // (e pulava as ocorrencias seguintes) muito depois de o agente da rotina ja ter voltado.
+    const otherResetAt = decision.reason === "limit" && routine.isFallbackEnabled === 1 ? limits.getResetAt(other) : null;
+    const ownRetryAt = decision.nextRetryAt.getTime();
+    const otherRetryAt = otherResetAt ? otherResetAt.getTime() + LIMIT_BUFFER_MS : Number.POSITIVE_INFINITY;
+    const nextAgent = isFallback || otherRetryAt < ownRetryAt ? other : agent;
+    const runAt = isFallback ? nowMs : Math.min(ownRetryAt, otherRetryAt);
     const note = isFallback ? m.noteLimitFallback(agent, other) : m.noteRetry(attempt, m[REASON_KEY[decision.reason]], clockText(runAt, nowMs, language));
     db.prepare(
       `UPDATE runs SET status = 'QUEUED', run_at = :runAt, force_agent = :forceAgent, exit_code = :exitCode, error = :error,
